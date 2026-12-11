@@ -38,7 +38,8 @@ Use at your own discretion.
 A connection to a data source is prepared by creating an instance of `tagreader.IMSClient` with the following input
 arguments:
 
-* `datasource` : Name of data source
+* `datasource` : Name of data source. PI Web API source names are matched
+  case-insensitively. If names differ only by case, use the exact name.
 * `imstype` : The name of the [IMS type](/docs/about/usage/data-source) to query. Indicates the type of data source
 that is requested, and therefore determines which handler type to use. Valid values are
 `piwebapi` and `aspenone`.

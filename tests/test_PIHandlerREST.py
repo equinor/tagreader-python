@@ -72,6 +72,55 @@ def test_generate_search_query() -> None:
     ) == {"query": r"name:BA\:*.1 AND description:Concentration\ Reactor\ 1"}
 
 
+@pytest.mark.ci  # type: ignore[misc]
+def test_datasource_case_insensitive_for_connection_and_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        web_handlers, "list_piwebapi_sources", lambda **kwargs: ["PiSource"]
+    )
+    monkeypatch.setattr(
+        web_handlers,
+        "_get_piwebapi_source_map",
+        lambda **kwargs: {"PiSource": "webid-a"},
+    )
+    handler = PIHandlerWeb("pisource", "https://example.test", object(), True, {}, None)
+
+    assert handler.verify_connection("PiSource")
+    assert handler.verify_connection("PISOURCE")
+    assert not handler.verify_connection("missing")
+    assert handler.generate_search_params("tag", None, "pisource") == {
+        "query": "name:tag",
+        "dataserverwebid": "webid-a",
+    }
+    with pytest.raises(KeyError, match="missing"):
+        handler.generate_search_params("tag", None, "missing")
+
+
+@pytest.mark.ci  # type: ignore[misc]
+def test_datasource_case_collision_requires_exact_match(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        web_handlers,
+        "_get_piwebapi_source_map",
+        lambda **kwargs: {"PiSource": "first", "PISOURCE": "second"},
+    )
+    monkeypatch.setattr(
+        web_handlers, "list_piwebapi_sources", lambda **kwargs: ["PiSource", "PISOURCE"]
+    )
+    handler = PIHandlerWeb("PiSource", "https://example.test", object(), True, {}, None)
+    assert handler.verify_connection("PiSource")
+    with pytest.raises(ValueError, match="ambiguous"):
+        handler.verify_connection("pisource")
+    assert (
+        handler.generate_search_params("tag", None, "PiSource")["dataserverwebid"]
+        == "first"
+    )
+    with pytest.raises(ValueError, match="ambiguous"):
+        handler.generate_search_params("tag", None, "pisource")
+
+
 def test_verify_connection_uses_configured_piwebapi_endpoint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

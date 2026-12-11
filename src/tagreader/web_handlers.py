@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from hashlib import new as hashlib_new_method
 from json.decoder import JSONDecodeError
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -187,6 +187,17 @@ def list_piwebapi_sources(
         url = get_url_pi()
 
     return list(_get_piwebapi_source_map(url, auth, verify_ssl))
+
+
+def _match_piwebapi_source(datasource: str, sources: Iterable[str]) -> Optional[str]:
+    matches = [
+        source for source in sources if source.casefold() == datasource.casefold()
+    ]
+    if datasource in matches:
+        return datasource
+    if len(matches) > 1:
+        raise ValueError(f"PI datasource {datasource!r} is ambiguous: {matches}")
+    return matches[0] if matches else None
 
 
 class BaseHandlerWeb(ABC):
@@ -855,11 +866,15 @@ class PIHandlerWeb(BaseHandlerWeb):
         params = {"query": f"{query}"}
 
         if isinstance(datasource, str) and len(datasource) > 0:
-            params["dataserverwebid"] = _get_piwebapi_source_map(
+            sources = _get_piwebapi_source_map(
                 url=self.base_url,
                 auth=None if self._uses_default_auth else self.auth,
                 verify_ssl=self.session.verify,
-            )[datasource]
+            )
+            source = _match_piwebapi_source(datasource, sources)
+            if source is None:
+                raise KeyError(datasource)
+            params["dataserverwebid"] = sources[source]
 
         return params
 
@@ -962,10 +977,16 @@ class PIHandlerWeb(BaseHandlerWeb):
         :return: True if data source exists, False if not.
         :rtype: Bool
         """
-        return datasource in list_piwebapi_sources(
-            url=self.base_url,
-            auth=None if self._uses_default_auth else self.auth,
-            verify_ssl=self.session.verify,
+        return (
+            _match_piwebapi_source(
+                datasource,
+                list_piwebapi_sources(
+                    url=self.base_url,
+                    auth=None if self._uses_default_auth else self.auth,
+                    verify_ssl=self.session.verify,
+                ),
+            )
+            is not None
         )
 
     def search(
