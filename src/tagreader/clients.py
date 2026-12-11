@@ -19,6 +19,7 @@ from tagreader.utils import (
 from tagreader.web_handlers import (
     AspenHandlerWeb,
     PIHandlerWeb,
+    _match_piwebapi_source,
     get_auth_aspen,
     get_auth_pi,
     get_url_aspen,
@@ -150,8 +151,12 @@ def get_handler(
 
     if imstype is None:
         try:
-            if datasource in list_piwebapi_sources(
-                url=None, auth=None, verify_ssl=verify_ssl
+            if (
+                _match_piwebapi_source(
+                    datasource,
+                    list_piwebapi_sources(url=None, auth=None, verify_ssl=verify_ssl),
+                )
+                is not None
             ):
                 imstype = IMSType.PIWEBAPI
         except requests.exceptions.HTTPError as e:

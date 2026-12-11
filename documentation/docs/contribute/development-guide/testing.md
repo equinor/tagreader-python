@@ -16,6 +16,14 @@ To run only tests that do not require live historian connections:
 uv run --locked pytest --ignore=tests/test_AspenHandlerREST_connect.py --ignore=tests/test_PIHandlerREST_connect.py
 ```
 
+The PI source-name regression tests can also be selected by marker:
+
+```shell
+uv run --locked pytest -m ci tests/test_clients.py tests/test_PIHandlerREST.py
+```
+
+The marker currently selects only explicitly marked tests, not the entire offline suite.
+
 For a focused check, pass the relevant test module, for example:
 
 ```shell
