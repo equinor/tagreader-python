@@ -4,8 +4,18 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import pytest
 
+import tagreader.clients as clients
 from tagreader.clients import IMSClient, get_missing_intervals, get_next_timeslice
 from tagreader.utils import IMSType, ReaderType
+from tagreader.web_handlers import PIHandlerWeb
+
+
+@pytest.mark.ci  # type: ignore[misc]
+def test_infer_pi_datasource_ignores_case(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(clients, "list_aspenone_sources", lambda **kwargs: [])
+    monkeypatch.setattr(clients, "list_piwebapi_sources", lambda **kwargs: ["PiSource"])
+    client = IMSClient(datasource="pisource", auth=object())
+    assert isinstance(client.handler, PIHandlerWeb)
 
 
 def test_init_client_without_cache() -> None:
