@@ -121,3 +121,14 @@ def test_get_missing_intervals() -> None:
         datetime(2018, 1, 18, 5, 10, 0),
         datetime(2018, 1, 18, 6, 0, 0),
     )
+
+
+def test_get_missing_intervals_with_off_grid_point() -> None:
+    start = datetime(2026, 1, 31, 23, 59, tzinfo=ZoneInfo("UTC"))
+    step = timedelta(minutes=1)
+    end = start + step
+    index = pd.DatetimeIndex([start, start + step / 2])
+    cached = pd.DataFrame({"tag1": [1, 2]}, index=index)
+
+    missing = get_missing_intervals(cached, start, end, step, ReaderType.INT)
+    assert missing == [(end, end)]

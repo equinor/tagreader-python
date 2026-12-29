@@ -76,7 +76,7 @@ def get_missing_intervals(
         return [[start, end]]
     seconds = int(ts.total_seconds())
     tvec = pd.date_range(start=start, end=end, freq=f"{seconds}s")
-    if len(df) == len(tvec):  # Short-circuit if dataset is complete
+    if tvec.equals(df.index):  # Short-circuit if dataset is complete
         return []
     values_in_df = tvec.isin(df.index)
     missing_intervals = []
